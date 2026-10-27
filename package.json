@@ -1,6 +1,6 @@
 {
   "name": "opencode-context-inspector",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "Inspect OpenCode resources, provenance, context and cache usage.",
   "type": "module",
@@ -17,7 +17,9 @@
     "typecheck": "tsc --noEmit",
     "test": "bun test --timeout 30000",
     "dev": "bun run dev/preview.tsx",
-    "check": "npm run typecheck && npm test && npm run build"
+    "smoke": "bun run scripts/smoke.ts",
+    "verify:build": "bun run scripts/verify-build.ts",
+    "check": "npm run typecheck && npm test && npm run build && npm run verify:build"
   },
   "peerDependencies": {
     "@opencode/plugin": "2.2.0",

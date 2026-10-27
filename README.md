@@ -1,12 +1,57 @@
 # OpenCode Context Inspector
 
-Proposta de plugin per inspeccionar els recursos, les instruccions i el consum de context d’OpenCode.
+Plugin TUI per inspeccionar els recursos, les instruccions i la reutilització de caché d’OpenCode V2.
 
-Document inicial: 27 d’octubre de 2026. Recull els acords i les propostes de la conversa de disseny. Ja hi ha una base de desenvolupament, però les funcionalitats de l’inspector encara no estan implementades.
+Primera versió funcional **0.1.0**, per a OpenCode **2.2.0**. Aquest document conserva també el disseny i les ampliacions previstes.
 
 **Entorn i comandes:** [docs/development.md](docs/development.md). Skills oficials, versions fixades, preview independent, comprovació de tipus, tests i build.
 
+## Ús de la versió inicial
+
+- Barra lateral amb **MCPs, skills, plugins i instruccions**, seccions plegables i procedència global/projecte/altres. Els recursos exclusivament integrats a OpenCode s’oculten de totes les llistes.
+- Clic en un recurs per veure’n estat, fonts i previsualització de lectura quan sigui accessible. «Més…» obre la llista completa amb cerca.
+- **`/inspector`** obre l’inspector també quan no hi ha espai per a la barra lateral.
+- **Caché**: percentatge reutilitzat i tokens recuperats de l’últim torn visible, amb desglossament de lectura/escriptura i historial de fins a deu torns al clic.
+- Actualització amb esdeveniments d’OpenCode, botó manual, cancel·lació de peticions antigues i neteja de listeners en descarregar el plugin.
+
+### Presentació integrada amb OpenCode
+
+- Una fila per recurs, com al panell MCP natiu: punt de color segons estat, nom en negreta i estat alineat a la dreta.
+- Procedència compacta: `[G]` global, `[P]` projecte, `[I]` integrat, `[S]` sistema, `[H]` heretat, `[E]` extern i `[?]` desconegut. `[G/P]` indica aportacions de dues procedències i `[+]` més de dues. El detall sempre conserva totes les fonts.
+- Tots els recursos `[I]`, siguin skills, plugins, MCPs o instruccions, s’oculten tant al resum com als selectors de `/inspector`, també si estan carregats o tenen errors. No es desactiven ni es modifiquen al registre d’OpenCode.
+- L’estat de les skills detectades a la conversa es diu **«Carregada»**; si només són al catàleg es diuen **«Disponible»**.
+- El bloc es diu únicament **«Caché»**. No mostra ocupació de context, límit, increment, sortida, raonament ni cost, tampoc al diàleg de caché.
+- Les capçaleres només mostren fletxa de plegat quan hi ha més de dos recursos. Els apartats buits no ocupen espai.
+
+```sh
+npm run check       # Tipus, tests, build i càrrega del bundle amb loader oficial
+npm run dev         # Preview de terminal amb dades sintètiques; Ctrl+C per sortir
+npm run smoke       # Diagnòstic de lectura d’un servei local 2.2.0 ja existent
+```
+
+**No està activat globalment.** Per provar-lo en un procés nou, després del build i des de la carpeta del projecte:
+
+```sh
+OPENCODE_CLI_CONFIG_CONTENT="{\"plugins\":[\"file://$PWD\"]}" opencode
+```
+
+Aquesta configuració és temporal i només afecta aquest procés. Substitueix la llista explícita de plugins de `cli.json` per a la prova; no modifica el fitxer. Obrir una sessió per veure la barra lateral o executar `/inspector`. No cal enviar cap prompt per utilitzar-lo.
+
+### Límits importants de la primera versió
+
+- **Detectada/configurada no vol dir carregada.** Les instruccions s’inventarien com a fonts configurades o fitxers `AGENTS.md` detectats, sense afirmar que s’han injectat.
+- La descoberta d’instruccions és parcial: no recorre tots els subdirectoris ni expandeix globs/URL. Els documents no accessibles no es llegeixen des del client com a alternativa.
+- «Carregada» significa càrrega o adjunt detectat a la vista de context del host; no garanteix que tot el cos continuï al prompt després d’una compactació. Aquest aclariment es conserva als detalls.
+- Els torns es reconstrueixen de la vista de context disponible, no d’una auditoria completa: poden faltar segments anteriors, reintents interns, títols i subagents. Els segments parcials s’indiquen als detalls de caché.
+- Caché **N/D** quan el SDK no permet distingir zeros reportats de camps absents. Els percentatges agreguen tokens, no mitjanes de percentatges.
+- L’estat de plugins del servidor no confirma independentment cada part TUI. Les declaracions de `cli.json` local s’etiqueten separadament; només la nostra part TUI es pot confirmar directament com a activa.
+- Les fonts XDG no estàndard del servidor es poden declarar amb l’opció `globalDirectories`, una llista de rutes absolutes. No s’infereix el HOME del servidor a partir del client.
+- Els panells natius de context/MCP no es desactiven automàticament; aquesta versió hi conviu.
+- No s’ha modificat cap configuració global, ni es gestionen instal·lacions o permisos des del panell.
+
 ## 1. Objectiu
+
+Les seccions de disseny següents conserven la proposta inicial i possibles ampliacions. La presentació actual descrita més amunt la simplifica: oculta integrats i mostra només caché, no el bloc de context/consum previst inicialment.
 
 Ampliar la barra lateral del terminal d’OpenCode amb una visió clara de:
 
@@ -29,13 +74,14 @@ La distinció **global / projecte** és el principal motiu per crear un plugin p
 
 Una instal·lació global del plugin no implica que els recursos que mostra siguin globals.
 
-### Arquitectura prevista, pendent de verificar
+### Arquitectura
 
 - TypeScript, API oficial de plugins i components Solid/OpenTUI.
 - Part TUI exportada com a `./tui`, amb contribucions al slot `sidebar.content`.
 - Si el paquet només té part TUI, càrrega des de `~/.config/opencode/cli.json`.
 - Si cal afegir una part de servidor, el mateix paquet pot exposar-la i comunicar-se amb la TUI mitjançant RPC; la càrrega del paquet multipart es configuraria a `opencode.json(c)`.
 - **No afegir backend per defecte.** Primer comprovar si les API existents, les rutes i els fitxers de configuració són suficients.
+- La versió 0.1.0 és només TUI i consulta el servidor existent amb `@opencode/client`; no necessita una part de servidor pròpia.
 - Si s’utilitza un servidor remot, no confondre el sistema de fitxers del client amb el del servidor. Mostrar explícitament les limitacions.
 
 ## 3. Principis de disseny
@@ -211,15 +257,10 @@ Ja existeixen solucions parcials; revisar-les pot estalviar feina, però cal res
 
 ## 9. Passos següents
 
-1. Verificar la versió local d’OpenCode i les API de plugins que suporta.
-2. Inspeccionar els contractes de skills, MCPs, plugins, instruccions i mètriques; identificar dades que falten.
-3. Definir el model de dades: procedència, estat, evidència, ruta/font i precisió de les mètriques.
-4. Definir com es delimita un torn i com s’atribueixen peticions auxiliars, reintents i compactacions; evitar doble recompte.
-5. Dissenyar el component lateral compacte i el diàleg de detalls.
-6. Implementar el mínim plugin TUI, sense part de servidor si no és necessària.
-7. Provar global/projecte, duplicats, recàrregues, subdirectoris, fonts externes i dades absents.
-8. Provar compactació, reversió, canvi de model i canvi de projecte; no reutilitzar mètriques incompatibles.
-9. Acordar i efectuar la instal·lació global quan hi hagi una versió funcional. Aquesta tasca inicial no instal·la res.
+1. Completar una prova manual dins de la TUI d’OpenCode amb configuració temporal i comprovar llegibilitat i diàlegs en terminals habituals.
+2. Acordar l’activació global quan l’usuari vulgui utilitzar el plugin habitualment.
+3. Valorar una font més completa d’instruccions efectivament carregades, descobriment de fonts externes i atribució de tokens, mantenint els límits explícits.
+4. Ampliar verificacions de recàrrega i connexió a servidors remots amb versions compatibles.
 
 ## 10. Fonts tècniques
 
@@ -235,9 +276,11 @@ Referències V2 consultades durant el disseny; tornar-les a verificar quan s’i
 
 La documentació i el codi V2 consultats diferencien `contextTokens` (entrada efectiva de l’última iteració, quan es reporta) dels totals acumulats. Els camps normalitzats inclouen entrada no-cache, `cache.read`, `cache.write`, sortida visible i raonament. Cal verificar com s’exposen a l’API de la versió instal·lada abans d’escollir fórmules.
 
-## 11. Estat de lliurament inicial
+## 11. Estat de lliurament
 
 - Creat aquest document com a traspàs de la conversa de disseny.
-- Preparada una base TUI mínima amb dependències locals, skill oficial OpenTUI, preview independent, comprovació de tipus, tests i build. Encara no implementa les funcionalitats descrites en aquest document.
-- No s’ha modificat la configuració global d’OpenCode ni carregat aquest plugin al host.
+- Implementat el MVP 0.1.0, amb dependències locals i skill oficial OpenTUI. Els tests cobreixen procedència, inventari, mètriques, errors API, renderitzat, ratolí, canvi de sessió i cleanup.
+- La preview ha renderitzat en una PTY i ha sortit amb Ctrl+C; el diagnòstic de lectura ha recuperat recursos i mètriques del servei real 2.2.0.
+- La prova automatitzada de la TUI real dins d’una PTY no ha estat concloent (timeout); no es presenta com a prova manual completada ni com a activació permanent.
+- No s’ha modificat la configuració global d’OpenCode ni activat el plugin permanentment.
 - El codi i la documentació es versionen amb Git, amb branca principal `main`. El repositori remot es manté privat durant el desenvolupament inicial.
