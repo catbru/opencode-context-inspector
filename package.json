@@ -1,0 +1,39 @@
+{
+  "name": "opencode-context-inspector",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Inspect OpenCode resources, provenance, context and cache usage.",
+  "type": "module",
+  "exports": {
+    "./tui": "./dist/tui.js"
+  },
+  "files": ["dist"],
+  "packageManager": "bun@1.4.4",
+  "engines": {
+    "bun": ">=1.4.4"
+  },
+  "scripts": {
+    "build": "bun run scripts/build.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test --timeout 30000",
+    "dev": "bun run dev/preview.tsx",
+    "check": "npm run typecheck && npm test && npm run build"
+  },
+  "peerDependencies": {
+    "@opencode/plugin": "2.2.0",
+    "@opentui/core": "0.7.0",
+    "@opentui/solid": "0.7.0",
+    "solid-js": "1.9.12"
+  },
+  "devDependencies": {
+    "@opencode/plugin": "2.2.0",
+    "@opencode/theme": "2.2.0",
+    "@opentui/core": "0.7.0",
+    "@opentui/solid": "0.7.0",
+    "@types/bun": "1.4.4",
+    "bun": "1.4.4",
+    "solid-js": "1.9.12",
+    "typescript": "7.0.2"
+  },
+  "trustedDependencies": ["bun"]
+}
